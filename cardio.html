@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<link rel="stylesheet" href="site.css"><script src="site.js"></script>
+<link rel="stylesheet" href="site.css"><script src="site.js"></script><script src="pdf-export.js"></script>
 
 
 
@@ -219,7 +219,7 @@ legend{font-weight:700;font-size:15px;padding:0 0 8px}
 </style>
 <section id="t-table" class="hide">
 <div class="sum" id="sum"></div>
-<div class="bar"><button id="csvBtn" class="dark">결과표 CSV(엑셀) 저장</button><button id="csvCopy">결과표 복사</button><button id="bkSave">전체 데이터 백업</button><label class="f" style="display:flex;gap:6px;align-items:center"><button type="button" id="bkLoadBtn">백업 불러오기</button><input type="file" id="bkLoad" accept=".json" class="hide"></label><button id="clearAll" style="margin-left:auto;color:var(--red)">전체 삭제</button></div>
+<div class="bar"><button id="pdfTbl" class="dark">결과표 PDF 저장</button><button id="csvBtn" class="dark">결과표 CSV(엑셀) 저장</button><button id="csvCopy">결과표 복사</button><button id="bkSave">전체 데이터 백업</button><label class="f" style="display:flex;gap:6px;align-items:center"><button type="button" id="bkLoadBtn">백업 불러오기</button><input type="file" id="bkLoad" accept=".json" class="hide"></label><button id="clearAll" style="margin-left:auto;color:var(--red)">전체 삭제</button></div>
 <div class="tw"><table class="tbl" id="tbl"></table></div>
 </section>
 
@@ -274,7 +274,7 @@ legend{font-weight:700;font-size:15px;padding:0 0 8px}
 @media screen and (max-width:820px){.rp{zoom:.45}}
 </style>
 <section id="t-print" class="hide">
-<div class="pbar"><button id="printBtn" class="pri">선택한 결과지 인쇄 / PDF 저장</button><button id="pAll">전체 선택</button><button id="pNone">선택 해제</button><span id="pInfo" style="color:var(--mut);font-size:13px"></span></div>
+<div class="pbar"><button id="pdfBtn" class="pri">선택한 결과지 PDF 저장</button><button id="printBtn" class="dark">인쇄</button><button id="pAll">전체 선택</button><button id="pNone">선택 해제</button><span id="pInfo" style="color:var(--mut);font-size:13px"></span></div>
 <div class="pick" id="pick"></div>
 <div id="pages"></div>
 </section>
@@ -289,7 +289,7 @@ legend{font-weight:700;font-size:15px;padding:0 0 8px}
 <ol><li>① 근로자 입력에서 <b>+ 추가</b>로 근로자를 만들고(최대 50명) 정보를 입력합니다. 입력 즉시 오른쪽에 결과가 계산되고, 이 컴퓨터 브라우저에 자동 저장됩니다.</li>
 <li>엑셀에 정리된 명단이 있으면 <b>엑셀에서 붙여넣기</b>로 한꺼번에 넣을 수 있습니다.</li>
 <li>② 전체 결과표에서 위험도를 한눈에 보고 CSV(엑셀)로 저장합니다.</li>
-<li>③ 결과지 출력에서 사람을 골라 <b>인쇄 / PDF 저장</b>을 누르면 1인 1장 A4 결과지가 나옵니다. 인쇄 창에서 대상을 'PDF로 저장'으로 바꾸면 PDF 파일이 됩니다.</li></ol>
+<li>③ 결과지 출력에서 사람을 골라 <b>선택한 결과지 PDF 저장</b>을 누르면 1인 1장 A4 결과지가 PDF 파일로 저장됩니다. 종이로 뽑을 때는 <b>인쇄</b>를 누르세요. 전체 명단은 ② 전체 결과표의 <b>결과표 PDF 저장</b>으로 받습니다.</li></ol>
 <h3>계산 기준</h3>
 <ul>
 <li><b>10년 발생확률 · 심뇌혈관 나이</b>: Framingham 일반 심혈관질환 위험 모형(D'Agostino 등, 2008). 지질 모형(총콜레스테롤·HDL)을 쓰고, HDL이 없으면 BMI 모형으로 추정합니다. 서양인 코호트 기반이며 30~74세에 적용되는 참고치입니다.</li>
@@ -478,6 +478,16 @@ function csv(){const h=['현장명','평가자','번호','성명','상담일자'
 function download(name,text,type){try{const b=new Blob(['﻿'+text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){toast('이 화면에서는 파일 저장이 막혀 있습니다. 복사 버튼을 이용하세요.')}}
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('복사했습니다. 엑셀에 붙여넣으세요.')}catch(e){toast('복사가 막혀 있습니다.')}}
 $('csvBtn').onclick=()=>download('뇌심혈관_위험평가_결과_'+today()+'.csv',csv(),'text/csv;charset=utf-8');
+function pdfDone(p){p.then(ok=>{if(ok)toast('PDF를 저장했습니다. 내려받기(다운로드) 폴더를 확인하세요.')}).catch(e=>{console.error(e);toast('PDF를 만들지 못했습니다. 인쇄 버튼을 누르고 대상을 PDF로 저장으로 바꿔 주세요.')})}
+$('pdfTbl').onclick=()=>{
+ if(!W.some(w=>w.name||w.birth)){toast('먼저 근로자를 입력하세요.');return}
+ const R=W.map(w=>({w,r:calc(w)})),c=[0,0,0,0];R.forEach(x=>x.r.cls!=null&&c[x.r.cls]++);
+ pdfDone(PdfExport.table('뇌심혈관_위험평가_결과표_'+today(),{title:'뇌심혈관질환 위험평가 결과표',
+  info:`현장명: ${esc(G().site)||'-'} · 평가자: ${esc(G().coun)||'-'} · 작성일: ${today()}`,
+  sum:`<b>전체 ${W.length}명</b> · `+['저위험','중등도위험','고위험','최고위험'].map((t,i)=>`${t} ${c[i]}명`).join(' · '),
+  head:['번호','성명','상담일자','나이','성별','혈압','혈압 단계','BMI','공복<br>혈당','총콜레<br>스테롤','위험<br>요인','KOSHA<br>위험도','10년<br>확률','심뇌혈관<br>나이','기저질환','업무적합성(참고)'].map(x=>`<th>${x}</th>`).join(''),
+  rows:R.map(({w,r},i)=>`<tr><td>${i+1}</td><td><b>${esc(w.name)}</b></td><td>${esc(w.date)}</td><td>${r.age??'-'}</td><td>${w.sex==='M'?'남':w.sex==='F'?'여':'-'}</td><td>${esc(w.sbp)||'-'}/${esc(w.dbp)||'-'}</td><td class="l">${r.bpName}</td><td>${r.bmi?r.bmi.toFixed(1):'-'}</td><td>${esc(w.fbs)||'-'}</td><td>${esc(w.tc)||'-'}</td><td>${r.rf.length}개</td><td class="${r.cls>=2?'ph':r.cls===1?'pw':''}">${r.cls==null?'-':r.clsName}</td><td>${r.fr?pct(r.fr.risk):'-'}</td><td>${r.fr?r.fr.hAge+(r.fr.hAge>=80?'세 이상':'세'):'-'}</td><td class="l">${esc(dzText(w))}</td><td class="l">${r.fit||'-'}</td></tr>`),
+  note:'계산 결과는 참고자료이며 최종 판정은 의사가 합니다. 건강정보가 들어 있으니 안전하게 보관하세요.'}))};
 $('csvCopy').onclick=()=>copy(csv().replace(/,/g,'\t'));
 $('bkSave').onclick=()=>download('뇌심혈관_백업_'+today()+'.json',JSON.stringify({g:G(),w:W}),'application/json');
 $('bkLoadBtn').onclick=()=>$('bkLoad').click();
@@ -528,6 +538,7 @@ function renderPrint(){
 $('pick').onchange=e=>{const id=e.target.dataset.p;if(!id)return;e.target.checked?picked.add(id):picked.delete(id);renderPrint()};
 $('pAll').onclick=()=>{W.forEach(w=>picked.add(w.id));renderPrint()};
 $('pNone').onclick=()=>{picked.clear();renderPrint()};
+$('pdfBtn').onclick=()=>{if(!picked.size){toast('저장할 근로자를 선택하세요.');return}const one=picked.size===1&&W.find(w=>picked.has(w.id));pdfDone(PdfExport.pages('뇌심혈관_결과지_'+(one?(one.name||'근로자'):picked.size+'명')+'_'+today(),$('pages').querySelectorAll('.rp')))};
 $('printBtn').onclick=()=>{if(!picked.size){toast('출력할 근로자를 선택하세요.');return}try{window.print()}catch(e){toast('이 화면에서는 인쇄가 막혀 있습니다. 파일을 크롬에서 직접 열어 주세요.')}};
 
 /* ===== 엑셀 붙여넣기 ===== */

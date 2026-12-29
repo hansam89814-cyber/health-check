@@ -63,3 +63,19 @@
 }
 
 @media screen{.sn-root .sn-bar{border-top:0;background:#fff!important}.sn-root .hm-ci{height:20px;width:auto;margin-left:auto}@media (max-width:760px){.sn-root .sn-in{flex-wrap:wrap}.sn-root .hm-ci{order:-1;flex:none;height:16px;margin:4px 60% 4px 4px}}}
+
+/* ---------- PDF 파일로 저장 ---------- */
+.pdf-stage{position:absolute;left:-10000px;top:0;background:#fff}
+.pdf-stage .rp{box-shadow:none!important;zoom:1!important;margin:0!important}
+.pdf-ov{position:fixed;inset:0;z-index:9999;background:rgba(15,29,58,.55);display:flex;align-items:center;justify-content:center}
+.pdf-ov div{background:#fff;border-radius:14px;padding:26px 36px;text-align:center;color:#1b2433}.pdf-ov b{display:block;font-size:18px;margin-bottom:6px}
+.pdf-tp{width:297mm;height:210mm;box-sizing:border-box;padding:9mm 10mm;background:#fff;color:#222;font-size:9pt;line-height:1.35;position:relative}
+.pdf-tp h1{font-size:15pt;margin:0 0 1mm;color:#16284d}
+.pdf-tp .i{font-size:9pt;color:#444;margin-bottom:2.5mm}
+.pdf-tp .s{font-size:10pt;background:#eef1f6;border-radius:2mm;padding:2mm 3mm;margin-bottom:3mm}
+.pdf-tp table{width:100%;border-collapse:collapse;font-size:8.5pt}
+.pdf-tp th,.pdf-tp td{border:1px solid #bbb;padding:1.1mm 1.4mm;text-align:center;white-space:nowrap}
+.pdf-tp th{background:#eef1f6;font-weight:700}
+.pdf-tp td.l{text-align:left;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}.pdf-tp .pw{color:#a26f00;font-weight:700}.pdf-tp .ph{color:#c8442f;font-weight:700}
+.pdf-tp .f{position:absolute;left:10mm;right:10mm;bottom:6mm;display:flex;justify-content:space-between;font-size:8pt;color:#777}
+@media print{.pdf-stage,.pdf-ov{display:none!important}}

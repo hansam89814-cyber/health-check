@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<link rel="stylesheet" href="site.css"><script src="site.js"></script>
+<link rel="stylesheet" href="site.css"><script src="site.js"></script><script src="pdf-export.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>직무스트레스 평가</title>
 <meta name="robots" content="noindex">
@@ -1212,6 +1212,7 @@ function paneTable(pane, site, rs){
       ${site.anonymous ? "" : `<div><span>고위험 상담</span><b>${consulted} / ${c[2]}</b></div>`}
     </div>
     <div class="bar2">
+      <button class="btn dark" id="tPdf">결과표 PDF 저장</button>
       <button class="btn dark" id="tX">결과표 엑셀 저장</button>
       <button class="btn" id="tP">결과지 출력하기</button>
       <span class="sp"></span>
@@ -1232,6 +1233,7 @@ function paneTable(pane, site, rs){
     <p class="muted small">점수 색: <b style="color:#a26f00">경계(상위 26~50%)</b> · <b style="color:var(--hi)">고위험(상위 25%)</b> — 성별 참고치(KOSHA GUIDE E-G-2-2025 ${toolOf(site)==="SF1"?"별표4":"별표5"}) 기준</p>`
     : `<div class="card empty">${rs.length ? "조건에 맞는 응답자가 없습니다." : "아직 모인 결과가 없습니다. ② 결과 모으기에서 결과 QR을 찍어 주세요."}</div>`}
     ${n ? analysisHTML(site, base) : ""}`;
+  document.getElementById("tPdf").onclick = () => tablePdf(site, list, [F.company || "협력사 전체", F.level === "warn" ? "경계 이상만" : F.level === "hi" ? "고위험만" : "", F.q ? `검색: ${F.q}` : ""].filter(Boolean).join(" · "));
   document.getElementById("tX").onclick = () => exportXlsx(site, base);
   document.getElementById("tP").onclick = () => setTab("print");
   document.getElementById("tD").onclick = () => confirmBox(`'${site.name}'의 응답 ${rs.length}건을 모두 삭제할까요? 되돌릴 수 없습니다. 먼저 백업을 저장해 두세요.`, "모두 삭제", () => { Store.clearResponses(site.id); mgrRender(); });
@@ -1239,6 +1241,24 @@ function paneTable(pane, site, rs){
   document.querySelectorAll(".seg2 button[data-l]").forEach(b => b.onclick = () => { F.level = b.dataset.l; mgrRender(); });
   const fq = document.getElementById("fQ"); fq.onchange = () => { F.q = fq.value.trim(); mgrRender(); }; fq.onkeydown = e => { if(e.key === "Enter") fq.blur(); };
   document.querySelectorAll("tr[data-id]").forEach(tr => tr.onclick = () => detailModal(site, rs.find(r => r.id === tr.dataset.id)));
+}
+function ymd(){ const d = new Date(), z = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`; }
+function pdfDone(p){
+  p.then(ok => { if(ok) toast("PDF를 저장했습니다. 내려받기(다운로드) 폴더를 확인하세요."); })
+   .catch(e => { console.error(e); toast("PDF를 만들지 못했습니다. ④ 결과지 출력의 인쇄를 이용해 주세요."); });
+}
+function tablePdf(site, list, cond){
+  if(!list.length){ toast("저장할 결과가 없습니다."); return; }
+  const DOMS = TOOLS[toolOf(site)].domains, h = hdrGet(), c = [0,0,0]; list.forEach(r => c[r.level]++);
+  const an = site.anonymous;
+  pdfDone(PdfExport.table(`직무스트레스_결과표_${ymd()}`, {
+    title: "직무스트레스 평가 결과표",
+    info: `현장명: ${esc(h.site || "-")} · 평가: ${esc(site.name)} · 평가자: ${esc(h.evaluator || "-")} · 작성일: ${ymd()}`,
+    sum: `<b>${list.length}명</b> (${esc(cond)}) · 정상 ${c[0]}명 · 경계 ${c[1]}명 · 고위험 ${c[2]}명 · 평균 총점 ${r1(list.reduce((s,r)=>s+r.total,0)/list.length)}`,
+    head: ["번호","응답일"].concat(an ? [] : ["이름"], ["협력사","공종","성별","연령대"], DOMS.map(d => SHORT[d.key]), ["총점","판정"], an ? [] : ["상담"]).map(x => `<th>${x}</th>`).join(""),
+    rows: list.map((r,i) => `<tr><td>${i+1}</td><td>${fmtDate(r.createdAt)}</td>${an ? "" : `<td><b>${esc(r.name)}</b></td>`}<td class="l">${esc(r.company)}</td><td class="l">${esc(r.job)}</td><td>${r.sex==="F"?"여":"남"}</td><td>${esc(r.age)}</td>${DOMS.map(d => `<td class="${["","pw","ph"][r.levels[d.key]]}">${r.domains[d.key]}</td>`).join("")}<td class="${["","pw","ph"][r.level]}"><b>${r.total}</b></td><td class="${["","pw","ph"][r.level]}">${["정상","경계","고위험"][r.level]}</td>${an ? "" : `<td>${esc((r.consult && r.consult.status) || (r.level === 2 ? "필요" : ""))}</td>`}</tr>`),
+    note: "노란색 경계(상위 26~50%) · 빨간색 고위험(상위 25%) · 의학적 진단이 아닌 상대적 평가입니다.",
+  }));
 }
 function domainRows(site, rs){
   const n = rs.length;
@@ -1309,12 +1329,12 @@ function panePrint(pane, site, rs){
   pane.innerHTML = `
     <div class="pbar">
       <div class="seg2">${[["sum","현장 종합 보고서"],["one","개인 결과지"],["qr","QR 안내문"]].map(([k,l]) => `<button data-p="${k}" class="${mode===k?"on":""}">${l}</button>`).join("")}</div>
-      <span class="sp"></span><button class="btn dark" id="pPr">🖨 인쇄 / PDF 저장</button>
+      <span class="sp"></span><button class="btn dark" id="pPdf">PDF 저장</button><button class="btn" id="pPr">🖨 인쇄</button>
     </div>
     ${mode === "one" ? `${site.anonymous ? `<div class="card muted">익명 설문은 개인 결과지를 응답 번호로 출력합니다.</div>` : ""}
       <div class="row no-print-x" style="margin-bottom:8px"><button class="btn sm" id="pkH">고위험만 선택</button><button class="btn sm" id="pkW">경계 이상 선택</button><button class="btn sm" id="pkA">전체 선택</button><button class="btn sm" id="pkN">선택 해제</button><span class="muted small">선택 ${M.picks.size}명</span></div>
       <div class="pick">${rs.map((r,i) => `<label><input type="checkbox" data-id="${r.id}" ${M.picks.has(r.id)?"checked":""}>${site.anonymous ? "응답 " + (i+1) : esc(r.name)} ${pill(r.level)}</label>`).join("") || `<span class="muted">응답이 없습니다.</span>`}</div>` : ""}
-    <p class="muted small">인쇄 창에서 대상을 ‘PDF로 저장’으로 바꾸면 PDF 파일이 됩니다. 용지 A4 · 여백 ‘없음’ 또는 ‘기본’으로 인쇄하세요.</p>
+    <p class="muted small"><b>PDF 저장</b>을 누르면 파일로 바로 받습니다. 종이로 뽑을 때는 <b>인쇄</b>를 누르고 용지 A4 · 여백 ‘없음’ 또는 ‘기본’으로 인쇄하세요.</p>
     <div id="pages"></div>`;
   pane.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { M.printMode = b.dataset.p; mgrRender(); });
   const pages = document.getElementById("pages");
@@ -1331,6 +1351,13 @@ function panePrint(pane, site, rs){
     pane.querySelectorAll(".pick input").forEach(cb => cb.onchange = () => { cb.checked ? M.picks.add(cb.dataset.id) : M.picks.delete(cb.dataset.id); mgrRender(); });
   }
   if(mode === "qr" && !M.qrSrc){ pages.innerHTML = `<div class="card empty">① 설문 배포에서 ‘QR 안내문 인쇄’를 눌러 주세요.</div>`; }
+  document.getElementById("pPdf").onclick = () => {
+    const ps = pages.querySelectorAll(".rp");
+    if(!ps.length){ toast("저장할 내용이 없습니다."); return; }
+    const one = mode === "one" && ps.length === 1 && rs.find(r => M.picks.has(r.id));
+    const nm = mode === "sum" ? "종합보고서" : mode === "qr" ? "QR안내문" : "개인결과지_" + (one ? (site.anonymous ? "응답" + (rs.indexOf(one)+1) : one.name) : ps.length + "명");
+    pdfDone(PdfExport.pages(`직무스트레스_${nm}_${ymd()}`, ps, mode === "one" ? 1.3 : 0));
+  };
   document.getElementById("pPr").onclick = () => {
     if(!pages.querySelector(".rp")){ toast("출력할 내용이 없습니다."); return; }
     document.body.classList.add("printing"); setTimeout(() => { window.print(); }, 50);
@@ -1441,7 +1468,7 @@ function guideHTML(){
       <li><b>② 결과 모으기 → 결과 QR 찍기</b>: 보건관리자 휴대폰으로 근로자 결과 QR을 차례로 찍습니다.</li>
       <li>휴대폰에서 <b>PC로 보내기</b> → 카카오톡 ‘나와의 채팅’ 등으로 보낸 뒤, PC에서 <b>결과 가져오기</b>에 붙여 넣습니다.</li>
       <li><b>③ 전체 결과표</b>에서 고위험군을 확인하고, 행을 눌러 상담 기록을 남깁니다. 엑셀로 저장할 수 있습니다.</li>
-      <li><b>④ 결과지 출력</b>에서 현장 종합 보고서와 개인 결과지를 인쇄하거나 PDF로 저장합니다.</li>
+      <li><b>④ 결과지 출력</b>에서 현장 종합 보고서와 개인 결과지를 <b>PDF 저장</b>하거나 인쇄합니다. 전체 명단은 ③ 전체 결과표의 <b>결과표 PDF 저장</b>으로 받습니다.</li>
     </ol>
     <h2 style="margin-top:22px">평가 도구와 점수 계산</h2>
     <p>한국인 직무스트레스 요인 평가도구 단축형(KOSHA GUIDE E-G-2-2025 &lt;부록1&gt;)을 사용합니다. <b>단축형1(26문항)</b>은 물리적 환경을 포함한 8개 영역으로 건설현장에 권장하며, <b>단축형2(24문항)</b>는 물리적 환경을 뺀 7개 영역으로 물리적 환경요인이 적은 사무직 등에 사용합니다.</p>
