@@ -55,6 +55,7 @@
 .sn-root .sn-tabs a.sn-tl:hover{color:#1b2127;background:none}
 @media print{.sn-root .sn-tabs{display:none!important}}
 
+.bkbox{background:#fff6dc;border:1px solid #e8c766;border-radius:12px;padding:16px 20px;margin:0 0 20px;color:#4d3a08;line-height:1.7}.bkbox>b{font-size:17px}.bkbox p{margin:4px 0}.bkbox ol{margin:6px 0 0;padding-left:20px}
 @media screen{
   .sn-root a.hm-link{color:#4a5568;text-decoration:none;font-size:14px;font-weight:600;padding:6px 10px;border-radius:9px;white-space:nowrap}
   .sn-root a.hm-link:hover,.sn-root a.hm-link.on{background:var(--c1l);color:var(--c1)}
