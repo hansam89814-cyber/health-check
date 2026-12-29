@@ -20,7 +20,7 @@
     if (!MENU.some(function (m) { return m[0] === page; })) return;
     var box = D.createElement('div'); box.className = 'sn-root';
     box.innerHTML = '<div class="sn-bar"><div class="sn-in"><a class="sn-home" href="index.html">처음으로</a>' +
-      MENU.map(function (m) { return '<a class="hm-link' + (m[0] === page ? ' on" aria-current="page' : '') + '" href="' + m[0] + '">' + m[1] + '</a>'; }).join('') + '</div></div>';
+      MENU.map(function (m) { return '<a class="hm-link' + (m[0] === page ? ' on" aria-current="page' : '') + '" href="' + m[0] + '">' + m[1] + '</a>'; }).join('') + '<img class="hm-ci" src="ci.png" alt="IPARK 현대산업개발"></div></div>';
     D.body.insertBefore(box, D.body.firstChild);
   };
 })(window);
